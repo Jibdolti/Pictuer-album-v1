@@ -1138,6 +1138,14 @@ $("yc").onclick = function () {
         .remove("on")
 };
 $("yk").onclick = async function () {
+    if (ym === 2) {
+        var target = $("yy").value;
+        $("ysheet")
+            .classList
+            .remove("on");
+        await moveSelected(target);
+        return
+    }
     if (ym) {
         tgt = $("yy").value;
         $("ysheet")
@@ -1748,6 +1756,7 @@ function selBar() {
         ? n + "개 선택됨"
         : "항목 선택";
     $("sdl").disabled = !n;
+    $("smv").disabled = !n;
     $("sal").textContent = all
         ? "선택 해제"
         : "전체 선택"
@@ -1834,6 +1843,108 @@ async function trashPhotos(ids) {
     } catch (e) {
         console.error("삭제 실패:", e)
     }
+}
+// ===== 선택한 사진을 다른 앨범으로 옮기기 =====
+function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () {
+        t.classList.remove("on")
+    }, 2400)
+}
+$("smv").onclick = function () {
+    var ids = Object.keys(sel || {});
+    if (!ids.length) 
+        return;
+    if (!S.albums.length) {
+        toast("먼저 앨범을 만들어 주세요");
+        return
+    }
+    // 선택한 사진이 모두 같은 앨범에 있으면 그 앨범은 목록에서 뺀다
+    var from = null,
+        same = true;
+    ids.forEach(function (id) {
+        var p = S
+            .photos
+            .filter(function (x) {
+                return x.id === id
+            })[0];
+        if (!p) 
+            return;
+        if (from === null) 
+            from = p.a;
+        else if (from !== p.a) 
+            same = false
+    });
+    var opts = S
+        .albums
+        .filter(function (a) {
+            return !(same && a.id === from)
+        });
+    if (!opts.length) {
+        toast("옮길 다른 앨범이 없어요");
+        return
+    }
+    ym = 2;
+    $("ysh3").textContent = "어느 앨범으로 옮길까요? (" + ids.length + "개)";
+    $("yk").textContent = "옮기기";
+    $("yy").innerHTML = opts
+        .map(function (a) {
+            return '<option value="' + a.id + '">' + esc(a.e + " " + a.n) + '</option>'
+        })
+        .join("");
+    $("ysheet")
+        .classList
+        .add("on")
+};
+async function movePhotos(ids, aid) {
+    var set = {},
+        moved = [];
+    ids.forEach(function (i) {
+        set[i] = 1
+    });
+    S
+        .photos
+        .forEach(function (p) {
+            if (set[p.id] && p.a !== aid) {
+                p.a = aid;
+                moved.push(p)
+            }
+        });
+    try {
+        for (var i = 0; i < moved.length; i += 400) {
+            var b = writeBatch(db);
+            moved
+                .slice(i, i + 400)
+                .forEach(function (p) {
+                    b.update(doc(db, "photos", p.id), {a: aid})
+                });
+            await b.commit()
+        }
+    } catch (e) {
+        console.error("이동 저장 실패:", e);
+        toast("저장에 실패했어요. 새로고침해서 확인해 주세요")
+    }
+}
+async function moveSelected(aid) {
+    var ids = Object.keys(sel || {}),
+        a = S
+            .albums
+            .filter(function (x) {
+                return x.id === aid
+            })[0];
+    if (!ids.length || !a) 
+        return;
+    sel = null;
+    var m = $("main"),
+        st = m.scrollTop,
+        job = movePhotos(ids, aid);
+    render();
+    m.scrollTop = st;
+    toast("‘" + a.n + "’ 앨범으로 옮겼어요");
+    await job
 }
 async function trashMany() {
     var ids = Object.keys(sel || {});
