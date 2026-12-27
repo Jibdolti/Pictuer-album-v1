@@ -1385,3 +1385,15 @@ h1::after {
     letter-spacing: 0;
     cursor: pointer;
 }
+
+/* 선택·＋ 버튼이 있는 제목 줄은 스크롤해도 화면 위에 고정 */
+h1:has([data-sel]) {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    background: var(--bg);
+    padding-bottom: 6px;
+}
+h1:has([data-sel]) + #lsub {
+    top: 49px;
+}
