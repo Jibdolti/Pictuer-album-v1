@@ -140,7 +140,7 @@ function render0() {
     m.style.scrollSnapType = cur
         ? "y proximity"
         : "";
-    $("top").style.display = (cur || curY || curT || curU)
+    $("top").style.display = (cur || curY || curT || curU || curS)
         ? "flex"
         : "none";
     document
@@ -195,7 +195,15 @@ function render0() {
         t.textContent = a.n;
         t.style.opacity = 1;
         vlist = ph(cur);
-        m.innerHTML = '<h1>' + esc(a.n) + '<button class="hp" data-sel="1">선택</button></h1>' + vgrid(vlist) + '<div class="dl"><button data-del="1">앨범 삭제</button></div>';
+        m.innerHTML = '<h1>' + esc(a.n) + '<button class="ed" data-ren="1" aria-label="앨범 이름 변경">✏️</button><button class="hp" data-sel="1">선택</button></h1>' + vgrid(vlist) + '<div class="dl"><button data-del="1">앨범 삭제</button></div>';
+        return
+    }
+    if (curS) {
+        b.textContent = "‹ 모음";
+        t.textContent = SALL[curS];
+        t.style.opacity = 1;
+        vlist = ph();
+        m.innerHTML = sallView(curS);
         return
     }
     b.textContent = "";
@@ -236,7 +244,7 @@ $("main").addEventListener("click", function (e) {
         .closest(
             "[data-a],[data-new],[data-i],[data-add],[data-m],[data-del],[data-c],[data-y]," +
             "[data-ny],[data-dy],[data-pick],[data-tr],[data-rs],[data-pd],[data-te],[data-" +
-            "tp],[data-u],[data-f],[data-sel],[data-rg],[data-lo]"
+            "tp],[data-u],[data-f],[data-sel],[data-rg],[data-lo],[data-sa],[data-ren]"
         );
     if (!el) 
         return;
@@ -246,6 +254,15 @@ $("main").addEventListener("click", function (e) {
     }
     if (el.dataset.sel) {
         selToggle();
+        return
+    }
+    if (el.dataset.sa) {
+        curS = el.dataset.sa;
+        render();
+        return
+    }
+    if (el.dataset.ren) {
+        openRename();
         return
     }
     if (el.dataset.lo) {
@@ -331,15 +348,22 @@ $("main").addEventListener("click", function (e) {
         openV(+el.dataset.i)
 });
 $("main").addEventListener("scroll", function () {
-    if (!cur && !curY && !curT && !curU) 
+    if (!cur && !curY && !curT && !curU && !curS) 
         $("ttl").style.opacity = 0
 });
 $("back").onclick = function () {
-    if (cur || curY || curT || curU) {
+    if ((cur || curY) && curS) {
+        cur = null;
+        curY = null;
+        render();
+        return
+    }
+    if (cur || curY || curT || curU || curS) {
         cur = null;
         curY = null;
         curT = false;
         curU = null;
+        curS = null;
         render()
     }
 };
@@ -352,6 +376,7 @@ document
             curY = null;
             curT = false;
             curU = null;
+            curS = null;
             render()
         }
     });
@@ -451,6 +476,8 @@ $("file").onchange = async function (e) {
     render()
 };
 function openSheet() {
+    ren = null;
+    $("sheet").querySelector("h3").textContent = "새로운 앨범";
     emo = EMO[0];
     $("nm").value = "";
     $("em").innerHTML = EMO
@@ -490,6 +517,26 @@ $("sk").onclick = async function () {
     var n = $("nm")
         .value
         .trim();
+    if (ren) {
+        if (!n) 
+            return;
+        var al = S
+            .albums
+            .filter(function (x) {
+                return x.id === ren
+            })[0];
+        if (al) {
+            al.n = n;
+            al.e = emo
+        }
+        ren = null;
+        await save();
+        $("sheet")
+            .classList
+            .remove("on");
+        render();
+        return
+    }
     if (!n) 
         return;
     S
@@ -635,7 +682,15 @@ async function delAlb(b) {
 var coll = {};
 function sec(k, n, h) {
     var c = coll[k];
-    return '<div class="sh"><span>' + n + ' <i>›</i></span><button data-c="' + k +
+    return '<div class="sh"><span' + (
+        k !== "tr"
+            ? ' data-sa="' + k + '"'
+            : ''
+    ) + '>' + n + (
+        k !== "tr"
+            ? ' <i>›</i>'
+            : ''
+    ) + '</span><button data-c="' + k +
             '" class="' + (
         c
             ? "cl"
@@ -1945,6 +2000,74 @@ async function moveSelected(aid) {
     m.scrollTop = st;
     toast("‘" + a.n + "’ 앨범으로 옮겼어요");
     await job
+}
+// ===== 모음 화면의 ‘앨범 ›’ ‘연도별 ›’ ‘최근 항목 ›’ 전체 보기 =====
+var curS = null,
+    SALL = {
+        alb: "앨범",
+        yr: "연도별",
+        rec: "최근 항목"
+    };
+function acards() {
+    return S
+        .albums
+        .map(function (a) {
+            var l = ph(a.id);
+            return '<div class="ca" data-a="' + a.id + '">' + (
+                l[0]
+                    ? '<img src="' + l[0].d + '">'
+                    : '<b>' + a.e + '</b>'
+            ) + '<div class="lb"><span class="n">' + esc(a.n) + '</span><span class="c">' + l.length + '</span></div></div>'
+        })
+        .join("") + '<div class="ca nw" data-new="1">＋<div class="lb"><span class="n">새로운 앨범</span></div></div>'
+}
+function sallView(k) {
+    if (k === "alb") 
+        return '<h1 class="nt">앨범</h1><div class="sd">앨범 ' + S.albums.length + '개</div><div class="vf">' + acards() + '</div>';
+    if (k === "yr") 
+        return '<h1 class="nt">연도별</h1><div class="sd">' + yrs().length + '개</div><div class="vf">' + ycards() + '</div>';
+    var n = vlist.length;
+    return '<h1 class="nt">최근 항목<button class="hp" data-sel="1">선택</button></h1><div class="sd">' + n + '개 항목</div>' + (
+        n
+            ? lgrid(vlist)
+            : '<div class="empty"><b>사진 없음</b>사진을 추가하면 여기에 모여요.</div>'
+    )
+}
+// ===== 앨범 이름·이모지 바꾸기 (새 앨범 창을 그대로 재사용) =====
+var ren = null;
+function openRename() {
+    var a = S
+        .albums
+        .filter(function (x) {
+            return x.id === cur
+        })[0];
+    if (!a) 
+        return;
+    ren = a.id;
+    emo = a.e;
+    var list = EMO.indexOf(a.e) < 0
+        ? [a.e].concat(EMO)
+        : EMO;
+    $("sheet")
+        .querySelector("h3")
+        .textContent = "앨범 이름 변경";
+    $("nm").value = a.n;
+    $("em").innerHTML = list
+        .map(function (x) {
+            return '<span class="' + (
+                x === a.e
+                    ? 'on'
+                    : ''
+            ) + '">' + x + '</span>'
+        })
+        .join("");
+    $("sheet")
+        .classList
+        .add("on");
+    setTimeout(function () {
+        $("nm").focus();
+        $("nm").select()
+    }, 50)
 }
 async function trashMany() {
     var ids = Object.keys(sel || {});
