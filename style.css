@@ -1364,3 +1364,24 @@ h1::after {
     opacity: 1;
     transform: translate(-50%, 0);
 }
+
+/* 섹션 제목(앨범 ›, 연도별 › …)은 눌러서 전체 보기 */
+.sh span[data-sa] {
+    cursor: pointer;
+}
+
+/* 앨범 이름 변경 버튼 */
+.ed {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    margin-left: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg2);
+    font-size: 16px;
+    line-height: 34px;
+    letter-spacing: 0;
+    cursor: pointer;
+}
