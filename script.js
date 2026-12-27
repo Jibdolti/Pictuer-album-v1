@@ -1231,8 +1231,10 @@ async function delYear(b) {
     await save();
     render()
 }
-$("main").addEventListener("scroll", function () {
-    var g = document.querySelector(".lg"),
+// 보관함: 스크롤하면 제목 줄이 '날짜 + [선택] [＋]' 한 줄로 바뀐다(처음 위치에서는 큰 제목 + 'N개 항목')
+function libHead() {
+    var m = $("main"),
+        g = document.querySelector(".lg"),
         s = $("lsub");
     if (!g || !s || !g.children[0] || !vlist.length) 
         return;
@@ -1241,12 +1243,21 @@ $("main").addEventListener("scroll", function () {
             .offsetHeight + 2,
         i = Math.min(
             vlist.length - 1,
-            Math.floor(Math.max(0, this.scrollTop - g.offsetTop) / h) * 3
-        );
-    s.textContent = this.scrollTop < 8
-        ? vlist.length + "개 항목"
-        : dstr(vlist[i].t)
-});
+            Math.floor(Math.max(0, m.scrollTop - g.offsetTop) / h) * 3
+        ),
+        on = m.scrollTop >= 8,
+        txt = on
+            ? dstr(vlist[i].t)
+            : vlist.length + "개 항목",
+        t = s.previousElementSibling;
+    s.textContent = txt;
+    s.classList.toggle("st", on);
+    if (t && t.tagName === "H1") {
+        t.dataset.d = txt;
+        t.classList.toggle("st", on)
+    }
+}
+$("main").addEventListener("scroll", libHead);
 function eff() {
     var t = document.documentElement.dataset.theme;
     return t || (
@@ -1773,7 +1784,8 @@ var sel = null,
     dpm = false;
 function render() {
     render0();
-    selApply()
+    selApply();
+    libHead()
 }
 function selApply() {
     var m = $("main");
