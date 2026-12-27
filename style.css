@@ -1397,3 +1397,22 @@ h1:has([data-sel]) {
 h1:has([data-sel]) + #lsub {
     top: 49px;
 }
+
+/* 보관함: 스크롤하면 큰 제목 대신 날짜가 [선택] [＋]와 같은 줄에 보인다 */
+#lsub {
+    position: static;
+}
+#lsub.st {
+    opacity: 0;
+}
+h1.st {
+    font-size: 0;
+}
+h1.st::before {
+    content: attr(data-d);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 43px;
+    letter-spacing: 0;
+    color: var(--fg);
+}
